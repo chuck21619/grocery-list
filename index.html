@@ -6,51 +6,64 @@
 <title>Groceries</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Groceries">
-<meta name="theme-color" content="#111418">
+<meta name="theme-color" content="#f3f2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <style>
+  /* Tokens from Chuck's Design System (light + dark, follows device setting) */
   :root {
-    --bg: #111418;
-    --card: #1b2027;
-    --text: #eef1f4;
-    --muted: #7d8794;
-    --accent: #3ddc84;
-    --danger: #ff6b6b;
+    color-scheme: light dark;
+    --page: #f3f2ef; --surface-1: #fcfcfb; --border: #e3e1dc;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #7a7974;
+    --accent: #7357d8; --bad: #c62828;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
+    --radius-sm: 4px; --radius-md: 8px; --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #111110; --surface-1: #1a1a19; --border: #2c2c2a;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+      --accent: #8a6fe0; --bad: #ef6b6b;
+    }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
-  body { padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+  html, body { margin: 0; background: var(--page); color: var(--text-primary); font-family: var(--font-sans); }
+  body { padding: calc(env(safe-area-inset-top) + var(--space-5)) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-5));
     min-height: 100vh; -webkit-user-select: none; user-select: none; }
-  header { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 18px; }
-  h1 { font-size: 30px; margin: 0; letter-spacing: -0.5px; }
-  .count { color: var(--muted); font-size: 15px; margin-top: 4px; }
-  .btn { background: none; border: none; color: var(--accent); font-size: 17px; padding: 8px 6px; cursor: pointer; font-family: inherit; }
-  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-  li { background: var(--card); border-radius: 14px; display: flex; align-items: center; gap: 14px;
-    padding: 16px; font-size: 19px; cursor: pointer; transition: opacity .15s, transform .08s; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; margin: 0 var(--space-1) var(--space-4); }
+  h1 { font-size: 28px; line-height: 34px; font-weight: 700; margin: 0; }
+  .count { color: var(--text-secondary); font-size: 14px; line-height: 20px; margin-top: var(--space-1); font-variant-numeric: tabular-nums; }
+  .btn { background: none; border: none; color: var(--accent); font-size: 16px; line-height: 22px; font-weight: 700;
+    padding: var(--space-2) var(--space-1); cursor: pointer; font-family: inherit; }
+  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+  li { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4);
+    font-size: 16px; line-height: 22px; cursor: pointer; transition: opacity .15s, transform .08s; }
   li:active { transform: scale(0.985); }
-  .box { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--muted); flex: none;
+  .box { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text-muted); flex: none;
     display: grid; place-items: center; transition: background .15s, border-color .15s; }
-  .box svg { width: 15px; height: 15px; opacity: 0; }
-  li.done { opacity: 0.45; }
+  .box svg { width: 14px; height: 14px; opacity: 0; }
+  li.done { opacity: 0.55; }
   li.done .box { background: var(--accent); border-color: var(--accent); }
   li.done .box svg { opacity: 1; }
-  li.done .label { text-decoration: line-through; }
+  li.done .label { text-decoration: line-through; color: var(--text-muted); }
   .label { flex: 1; word-break: break-word; }
   /* edit mode */
-  li input { flex: 1; background: transparent; border: none; color: var(--text); font-size: 19px;
+  li input { flex: 1; background: transparent; border: none; color: var(--text-primary); font-size: 16px; line-height: 22px;
     font-family: inherit; outline: none; padding: 0; -webkit-user-select: text; user-select: text; }
-  .del { background: none; border: none; color: var(--danger); font-size: 24px; line-height: 1; padding: 0 4px; cursor: pointer; }
-  .add { margin-top: 10px; width: 100%; background: var(--card); color: var(--accent); border: 1px dashed #36404c;
-    border-radius: 14px; padding: 14px; font-size: 17px; font-family: inherit; cursor: pointer; }
-  .reset { display: block; margin: 26px auto 0; background: var(--card); color: var(--text); border: none;
-    border-radius: 999px; padding: 12px 28px; font-size: 16px; font-family: inherit; cursor: pointer; }
-  .reset:active { opacity: .7; }
+  li input::placeholder { color: var(--text-muted); }
+  .del { background: none; border: none; color: var(--bad); font-size: 22px; line-height: 1; padding: 0 var(--space-1); cursor: pointer; }
+  .add { margin-top: var(--space-3); width: 100%; background: transparent; color: var(--accent); border: 1px dashed var(--border);
+    border-radius: var(--radius-lg); padding: var(--space-4); font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; }
+  .reset { display: block; margin: var(--space-5) auto 0; background: var(--accent); color: #fff; border: none;
+    border-radius: var(--radius-md); padding: var(--space-3) var(--space-5); font-size: 16px; line-height: 22px; font-weight: 700;
+    font-family: inherit; cursor: pointer; }
+  .reset:active { opacity: .8; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -94,7 +107,7 @@
   const addBtn = document.getElementById('addBtn');
   const resetBtn = document.getElementById('resetBtn');
 
-  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   function render() {
     list.innerHTML = '';
