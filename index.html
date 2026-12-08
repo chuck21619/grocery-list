@@ -129,8 +129,10 @@
       const bottom = top + li.offsetHeight;
       let prev = li.previousElementSibling, next = li.nextElementSibling;
       // Swap with a neighbour once the row passes the neighbour's midpoint.
+      // Always move the neighbour, never the dragged row: moving the row
+      // (which contains the handle) drops pointer capture and ends the drag.
       while (prev && top < prev.offsetTop + prev.offsetHeight / 2) {
-        list.insertBefore(li, prev); prev = li.previousElementSibling;
+        li.after(prev); prev = li.previousElementSibling;
       }
       while (next && bottom > next.offsetTop + next.offsetHeight / 2) {
         list.insertBefore(next, li); next = li.nextElementSibling;
