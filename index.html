@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Groceries</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Groceries">
+<meta name="theme-color" content="#111418">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #111418;
+    --card: #1b2027;
+    --text: #eef1f4;
+    --muted: #7d8794;
+    --accent: #3ddc84;
+    --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    min-height: 100vh; -webkit-user-select: none; user-select: none; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 18px; }
+  h1 { font-size: 30px; margin: 0; letter-spacing: -0.5px; }
+  .count { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .btn { background: none; border: none; color: var(--accent); font-size: 17px; padding: 8px 6px; cursor: pointer; font-family: inherit; }
+  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  li { background: var(--card); border-radius: 14px; display: flex; align-items: center; gap: 14px;
+    padding: 16px; font-size: 19px; cursor: pointer; transition: opacity .15s, transform .08s; }
+  li:active { transform: scale(0.985); }
+  .box { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--muted); flex: none;
+    display: grid; place-items: center; transition: background .15s, border-color .15s; }
+  .box svg { width: 15px; height: 15px; opacity: 0; }
+  li.done { opacity: 0.45; }
+  li.done .box { background: var(--accent); border-color: var(--accent); }
+  li.done .box svg { opacity: 1; }
+  li.done .label { text-decoration: line-through; }
+  .label { flex: 1; word-break: break-word; }
+  /* edit mode */
+  li input { flex: 1; background: transparent; border: none; color: var(--text); font-size: 19px;
+    font-family: inherit; outline: none; padding: 0; -webkit-user-select: text; user-select: text; }
+  .del { background: none; border: none; color: var(--danger); font-size: 24px; line-height: 1; padding: 0 4px; cursor: pointer; }
+  .add { margin-top: 10px; width: 100%; background: var(--card); color: var(--accent); border: 1px dashed #36404c;
+    border-radius: 14px; padding: 14px; font-size: 17px; font-family: inherit; cursor: pointer; }
+  .reset { display: block; margin: 26px auto 0; background: var(--card); color: var(--text); border: none;
+    border-radius: 999px; padding: 12px 28px; font-size: 16px; font-family: inherit; cursor: pointer; }
+  .reset:active { opacity: .7; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Groceries</h1>
+      <div class="count" id="count"></div>
+    </div>
+    <button class="btn" id="editBtn">Edit</button>
+  </header>
+
+  <ul id="list"></ul>
+  <button class="add hidden" id="addBtn">+ Add item</button>
+  <button class="reset" id="resetBtn">Uncheck all</button>
+
+<script>
+  const KEY = 'grocery-list-v1';
+  const DEFAULT_ITEMS = [
+    'Milk', 'Eggs', 'Bread', 'Bananas', 'Chicken',
+    'Coffee', 'Yogurt', 'Spinach', 'Rice', 'Cheese'
+  ];
+
+  let state = load();
+  let editing = false;
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.items)) return s;
+    } catch (e) {}
+    return { items: DEFAULT_ITEMS.map(name => ({ name, done: false })) };
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  const list = document.getElementById('list');
+  const count = document.getElementById('count');
+  const editBtn = document.getElementById('editBtn');
+  const addBtn = document.getElementById('addBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function render() {
+    list.innerHTML = '';
+    state.items.forEach((item, i) => {
+      const li = document.createElement('li');
+      if (editing) {
+        const input = document.createElement('input');
+        input.value = item.name;
+        input.placeholder = 'Item name';
+        input.addEventListener('input', () => { item.name = input.value; save(); });
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.textContent = '×';
+        del.setAttribute('aria-label', 'Remove ' + item.name);
+        del.addEventListener('click', () => { state.items.splice(i, 1); save(); render(); });
+        li.append(input, del);
+      } else {
+        li.className = item.done ? 'done' : '';
+        li.innerHTML = '<span class="box">' + CHECK + '</span>';
+        const label = document.createElement('span');
+        label.className = 'label';
+        label.textContent = item.name;
+        li.appendChild(label);
+        li.addEventListener('click', () => {
+          item.done = !item.done;
+          save(); render();
+          if (navigator.vibrate) navigator.vibrate(10);
+        });
+      }
+      list.appendChild(li);
+    });
+    const left = state.items.filter(x => !x.done).length;
+    count.textContent = editing ? 'Editing list'
+      : left === 0 ? 'All done ✓' : left + ' of ' + state.items.length + ' left';
+    editBtn.textContent = editing ? 'Done' : 'Edit';
+    addBtn.classList.toggle('hidden', !editing);
+    resetBtn.classList.toggle('hidden', editing);
+  }
+
+  editBtn.addEventListener('click', () => {
+    if (editing) {
+      state.items = state.items.filter(x => x.name.trim() !== '');
+      state.items.forEach(x => x.name = x.name.trim());
+      save();
+    }
+    editing = !editing;
+    render();
+  });
+  addBtn.addEventListener('click', () => {
+    state.items.push({ name: '', done: false });
+    save(); render();
+    const inputs = list.querySelectorAll('input');
+    inputs[inputs.length - 1].focus();
+  });
+  resetBtn.addEventListener('click', () => {
+    state.items.forEach(x => x.done = false);
+    save(); render();
+  });
+
+  render();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
