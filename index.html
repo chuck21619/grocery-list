@@ -35,9 +35,8 @@
   html, body { margin: 0; background: var(--page); color: var(--text-primary); font-family: var(--font-sans); }
   body { padding: calc(env(safe-area-inset-top) + var(--space-5)) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-5));
     min-height: 100vh; -webkit-user-select: none; user-select: none; }
-  header { display: flex; align-items: flex-start; justify-content: space-between; margin: 0 var(--space-1) var(--space-4); }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--space-1) var(--space-4); }
   h1 { font-size: 28px; line-height: 34px; font-weight: 700; margin: 0; }
-  .count { color: var(--text-secondary); font-size: 14px; line-height: 20px; margin-top: var(--space-1); font-variant-numeric: tabular-nums; }
   .btn { background: none; border: none; color: var(--accent); font-size: 16px; line-height: 22px; font-weight: 700;
     padding: var(--space-2) var(--space-1); cursor: pointer; font-family: inherit; }
   ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
@@ -64,15 +63,18 @@
     border-radius: var(--radius-md); padding: var(--space-3) var(--space-5); font-size: 16px; line-height: 22px; font-weight: 700;
     font-family: inherit; cursor: pointer; }
   .reset:active { opacity: .8; }
+  .handle { flex: none; width: 32px; height: 32px; margin: -6px -4px -6px -8px; display: grid; place-items: center;
+    color: var(--text-muted); cursor: grab; touch-action: none; }
+  .handle svg { width: 18px; height: 18px; }
+  li.dragging { position: relative; z-index: 2; border-color: var(--accent); box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    transition: none; }
+  ul.sorting li:not(.dragging) { transition: none; }
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
   <header>
-    <div>
-      <h1>Groceries</h1>
-      <div class="count" id="count"></div>
-    </div>
+    <h1>Groceries</h1>
     <button class="btn" id="editBtn">Edit</button>
   </header>
 
@@ -102,12 +104,58 @@
   }
 
   const list = document.getElementById('list');
-  const count = document.getElementById('count');
   const editBtn = document.getElementById('editBtn');
   const addBtn = document.getElementById('addBtn');
   const resetBtn = document.getElementById('resetBtn');
 
   const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  const GRIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
+
+  // Drag to reorder (edit mode). Pointer events cover touch and mouse.
+  function startDrag(e, li) {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const startY = e.clientY;
+    const startTop = li.offsetTop;
+    li.classList.add('dragging');
+    list.classList.add('sorting');
+    document.activeElement && document.activeElement.blur();
+
+    function move(ev) {
+      const dy = ev.clientY - startY;
+      const top = startTop + dy;                 // where the dragged row visually sits
+      const bottom = top + li.offsetHeight;
+      let prev = li.previousElementSibling, next = li.nextElementSibling;
+      // Swap with a neighbour once the row passes the neighbour's midpoint.
+      while (prev && top < prev.offsetTop + prev.offsetHeight / 2) {
+        list.insertBefore(li, prev); prev = li.previousElementSibling;
+      }
+      while (next && bottom > next.offsetTop + next.offsetHeight / 2) {
+        list.insertBefore(next, li); next = li.nextElementSibling;
+      }
+      li.style.transform = 'translateY(' + (top - li.offsetTop) + 'px)';
+    }
+    let ended = false;
+    function end() {
+      if (ended) return; ended = true;
+      handle.removeEventListener('lostpointercapture', end);
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+      li.style.transform = '';
+      li.classList.remove('dragging');
+      list.classList.remove('sorting');
+      const order = [...list.children].map(el => +el.dataset.index);
+      state.items = order.map(idx => state.items[idx]);
+      save(); render();
+    }
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+    handle.addEventListener('lostpointercapture', end);
+  }
 
   function render() {
     list.innerHTML = '';
@@ -123,7 +171,13 @@
         del.textContent = '×';
         del.setAttribute('aria-label', 'Remove ' + item.name);
         del.addEventListener('click', () => { state.items.splice(i, 1); save(); render(); });
-        li.append(input, del);
+        li.dataset.index = i;
+        const handle = document.createElement('span');
+        handle.className = 'handle';
+        handle.setAttribute('aria-label', 'Drag to reorder');
+        handle.innerHTML = GRIP;
+        handle.addEventListener('pointerdown', e => startDrag(e, li));
+        li.append(handle, input, del);
       } else {
         li.className = item.done ? 'done' : '';
         li.innerHTML = '<span class="box">' + CHECK + '</span>';
@@ -139,9 +193,6 @@
       }
       list.appendChild(li);
     });
-    const left = state.items.filter(x => !x.done).length;
-    count.textContent = editing ? 'Editing list'
-      : left === 0 ? 'All done ✓' : left + ' of ' + state.items.length + ' left';
     editBtn.textContent = editing ? 'Done' : 'Edit';
     addBtn.classList.toggle('hidden', !editing);
     resetBtn.classList.toggle('hidden', editing);

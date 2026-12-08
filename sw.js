@@ -1,5 +1,5 @@
 // Caches the app so it opens instantly and works offline (e.g. in the store with bad signal).
-const CACHE = 'groceries-v2';
+const CACHE = 'groceries-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
