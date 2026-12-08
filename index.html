@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Groceries</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -33,40 +33,46 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { touch-action: manipulation; }
-  html, body { margin: 0; background: var(--page); color: var(--text-primary); font-family: var(--font-sans); }
-  body { padding: calc(env(safe-area-inset-top) + var(--space-5)) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-5));
-    min-height: 100vh; -webkit-user-select: none; user-select: none; }
-  header { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--space-1) var(--space-4); }
+  html, body { margin: 0; background: var(--page); color: var(--text-primary); font-family: var(--font-sans);
+    height: 100%; overflow: hidden; overscroll-behavior: none; }
+  /* One fixed screen: no page scrolling or rubber-banding. */
+  body { position: fixed; inset: 0; display: flex; flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + var(--space-4)) var(--space-3) calc(env(safe-area-inset-bottom) + var(--space-4));
+    -webkit-user-select: none; user-select: none; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--space-1) var(--space-3); flex: none; }
   h1 { font-size: 28px; line-height: 34px; font-weight: 700; margin: 0; }
   .btn { background: none; border: none; color: var(--accent); font-size: 16px; line-height: 22px; font-weight: 700;
     padding: var(--space-2) var(--space-1); cursor: pointer; font-family: inherit; }
-  ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+  /* Two columns, filled top-to-bottom then left-to-right. Rows are up to 56px tall and shrink to fit the screen. */
+  ul { list-style: none; padding: 0; margin: 0; flex: 1; min-height: 0; display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: column;
+    align-content: start; gap: var(--space-2); }
   li { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg);
-    display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4);
-    font-size: 16px; line-height: 22px; cursor: pointer; transition: opacity .15s, transform .08s; }
+    display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); min-height: 0; overflow: hidden; container-type: size;
+    font-size: 16px; line-height: 20px; cursor: pointer; transition: opacity .15s, transform .08s; }
   li:active { transform: scale(0.985); }
-  .box { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text-muted); flex: none;
+  .box { width: min(24px, 60cqh); height: min(24px, 60cqh); border-radius: 50%; border: 2px solid var(--text-muted); flex: none;
     display: grid; place-items: center; transition: background .15s, border-color .15s; }
-  .box svg { width: 14px; height: 14px; opacity: 0; }
+  .box svg { width: 60%; height: 60%; opacity: 0; }
   li.done { opacity: 0.55; }
   li.done .box { background: var(--accent); border-color: var(--accent); }
   li.done .box svg { opacity: 1; }
   li.done .label { text-decoration: line-through; color: var(--text-muted); }
-  .label { flex: 1; word-break: break-word; }
+  .label { font-size: min(16px, 45cqh); line-height: 1.25; flex: 1; min-width: 0; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   /* edit mode */
-  li input { flex: 1; background: transparent; border: none; color: var(--text-primary); font-size: 16px; line-height: 22px;
+  li input { flex: 1; min-width: 0; background: transparent; border: none; color: var(--text-primary); font-size: min(16px, 45cqh); line-height: 1.25;
     font-family: inherit; outline: none; padding: 0; -webkit-user-select: text; user-select: text; }
   li input::placeholder { color: var(--text-muted); }
-  .del { background: none; border: none; color: var(--bad); font-size: 22px; line-height: 1; padding: 0 var(--space-1); cursor: pointer; }
-  .add { margin-top: var(--space-3); width: 100%; background: transparent; color: var(--accent); border: 1px dashed var(--border);
+  .del { flex: none; background: none; border: none; color: var(--bad); font-size: min(22px, 60cqh); line-height: 1; padding: 0 var(--space-1); cursor: pointer; }
+  .add { flex: none; margin-top: var(--space-3); width: 100%; background: transparent; color: var(--accent); border: 1px dashed var(--border);
     border-radius: var(--radius-lg); padding: var(--space-4); font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; }
-  .reset { display: block; margin: var(--space-5) auto 0; background: var(--accent); color: #fff; border: none;
+  .reset { flex: none; display: block; margin: var(--space-4) auto 0; background: var(--accent); color: #fff; border: none;
     border-radius: var(--radius-md); padding: var(--space-3) var(--space-5); font-size: 16px; line-height: 22px; font-weight: 700;
     font-family: inherit; cursor: pointer; }
   .reset:active { opacity: .8; }
-  .handle { flex: none; width: 32px; height: 32px; margin: -6px -4px -6px -8px; display: grid; place-items: center;
+  .handle { flex: none; width: 32px; height: 32px; margin: -6px -6px -6px -8px; display: grid; place-items: center;
     color: var(--text-muted); cursor: grab; touch-action: none; }
-  .handle svg { width: 18px; height: 18px; }
+  .handle svg { width: min(18px, 50cqh); height: min(18px, 50cqh); }
   li.dragging { position: relative; z-index: 2; border-color: var(--accent); box-shadow: 0 8px 24px rgba(0,0,0,.18);
     transition: none; }
   ul.sorting li:not(.dragging) { transition: none; }
@@ -114,31 +120,39 @@
   const GRIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
 
   // Drag to reorder (edit mode). Pointer events cover touch and mouse.
+  // The dragged row follows the pointer; when the pointer is over another row,
+  // the rows in between are moved around it. The dragged row itself is never
+  // moved in the DOM: that would drop pointer capture and end the drag.
   function startDrag(e, li) {
     e.preventDefault();
     const handle = e.currentTarget;
     handle.setPointerCapture(e.pointerId);
-    const startY = e.clientY;
-    const startTop = li.offsetTop;
+    const r0 = li.getBoundingClientRect();
+    const grabX = e.clientX - r0.left, grabY = e.clientY - r0.top;
+    let tx = 0, ty = 0;
     li.classList.add('dragging');
     list.classList.add('sorting');
     document.activeElement && document.activeElement.blur();
 
     function move(ev) {
-      const dy = ev.clientY - startY;
-      const top = startTop + dy;                 // where the dragged row visually sits
-      const bottom = top + li.offsetHeight;
-      let prev = li.previousElementSibling, next = li.nextElementSibling;
-      // Swap with a neighbour once the row passes the neighbour's midpoint.
-      // Always move the neighbour, never the dragged row: moving the row
-      // (which contains the handle) drops pointer capture and ends the drag.
-      while (prev && top < prev.offsetTop + prev.offsetHeight / 2) {
-        li.after(prev); prev = li.previousElementSibling;
+      const rows = [...list.children];
+      const from = rows.indexOf(li);
+      const over = rows.find(el => {
+        if (el === li) return false;
+        const r = el.getBoundingClientRect();
+        return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      });
+      if (over) {
+        const to = rows.indexOf(over);
+        if (to < from) li.after(...rows.slice(to, from));
+        else li.before(...rows.slice(from + 1, to + 1));
       }
-      while (next && bottom > next.offsetTop + next.offsetHeight / 2) {
-        list.insertBefore(next, li); next = li.nextElementSibling;
-      }
-      li.style.transform = 'translateY(' + (top - li.offsetTop) + 'px)';
+      // Where the row sits in the layout, without its drag offset.
+      const r = li.getBoundingClientRect();
+      const baseX = r.left - tx, baseY = r.top - ty;
+      tx = ev.clientX - grabX - baseX;
+      ty = ev.clientY - grabY - baseY;
+      li.style.transform = 'translate(' + tx + 'px,' + ty + 'px)';
     }
     let ended = false;
     function end() {
@@ -196,6 +210,7 @@
       }
       list.appendChild(li);
     });
+    list.style.gridTemplateRows = 'repeat(' + Math.max(1, Math.ceil(state.items.length / 2)) + ', minmax(0, 56px))';
     editBtn.textContent = editing ? 'Done' : 'Edit';
     addBtn.classList.toggle('hidden', !editing);
     resetBtn.classList.toggle('hidden', editing);
@@ -222,6 +237,11 @@
   });
 
   render();
+
+  // Block pinch-zoom (iOS Safari ignores user-scalable=no).
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t =>
+    document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
