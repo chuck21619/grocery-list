@@ -41,6 +41,7 @@
     -webkit-user-select: none; user-select: none; }
   header { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--space-1) var(--space-3); flex: none; }
   h1 { font-size: 28px; line-height: 34px; font-weight: 700; margin: 0; }
+  .btn.edit { flex: none; display: block; margin: var(--space-3) auto 0; padding: var(--space-2) var(--space-5); }
   .btn { background: none; border: none; color: var(--accent); font-size: 16px; line-height: 22px; font-weight: 700;
     padding: var(--space-2) var(--space-1); cursor: pointer; font-family: inherit; }
   /* Two columns, filled top-to-bottom then left-to-right. Rows are up to 56px tall and shrink to fit the screen. */
@@ -78,11 +79,11 @@
 <body>
   <header>
     <h1>Groceries</h1>
-    <button class="btn" id="editBtn">Edit</button>
   </header>
 
   <ul id="list"></ul>
   <button class="add hidden" id="addBtn">+ Add item</button>
+  <button class="btn edit" id="editBtn">Edit</button>
 
 <script>
   const KEY = 'grocery-list-v1';
