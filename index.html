@@ -65,8 +65,9 @@
     font-family: inherit; outline: none; padding: 0; -webkit-user-select: text; user-select: text; }
   li input::placeholder { color: var(--text-muted); }
   .del { flex: none; background: none; border: none; color: var(--bad); font-size: min(22px, 60cqh); line-height: 1; padding: 0 var(--space-1); cursor: pointer; }
-  .add { flex: none; margin-top: var(--space-3); width: 100%; background: transparent; color: var(--accent); border: 1px dashed var(--border);
-    border-radius: var(--radius-lg); padding: var(--space-4); font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; }
+  /* "+ Add item" sits in the list as the next empty cell. */
+  li.addcell { background: transparent; border-style: dashed; color: var(--accent); font-weight: 700; justify-content: center; }
+  li.addcell span { font-size: min(16px, 45cqh); }
   .handle { flex: none; width: 32px; height: 32px; margin: -6px -6px -6px -8px; display: grid; place-items: center;
     color: var(--text-muted); cursor: grab; touch-action: none; }
   .handle svg { width: min(18px, 50cqh); height: min(18px, 50cqh); }
@@ -82,7 +83,6 @@
   </header>
 
   <ul id="list"></ul>
-  <button class="add hidden" id="addBtn">+ Add item</button>
   <button class="btn edit" id="editBtn">Edit</button>
 
 <script>
@@ -108,7 +108,6 @@
 
   const list = document.getElementById('list');
   const editBtn = document.getElementById('editBtn');
-  const addBtn = document.getElementById('addBtn');
 
   const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
@@ -130,7 +129,7 @@
     document.activeElement && document.activeElement.blur();
 
     function move(ev) {
-      const rows = [...list.children];
+      const rows = [...list.querySelectorAll('li:not(.addcell)')];
       const from = rows.indexOf(li);
       const over = rows.find(el => {
         if (el === li) return false;
@@ -159,7 +158,7 @@
       li.style.transform = '';
       li.classList.remove('dragging');
       list.classList.remove('sorting');
-      const order = [...list.children].map(el => +el.dataset.index);
+      const order = [...list.querySelectorAll('li:not(.addcell)')].map(el => +el.dataset.index);
       state.items = order.map(idx => state.items[idx]);
       save(); render();
     }
@@ -205,9 +204,16 @@
       }
       list.appendChild(li);
     });
-    list.style.gridTemplateRows = 'repeat(' + Math.max(1, Math.ceil(state.items.length / 2)) + ', minmax(0, 56px))';
+    if (editing) {
+      const add = document.createElement('li');
+      add.className = 'addcell';
+      add.setAttribute('role', 'button');
+      add.innerHTML = '<span>+ Add item</span>';
+      add.addEventListener('click', addItem);
+      list.appendChild(add);
+    }
+    list.style.gridTemplateRows = 'repeat(' + Math.max(1, Math.ceil((state.items.length + (editing ? 1 : 0)) / 2)) + ', minmax(0, 56px))';
     editBtn.textContent = editing ? 'Done' : 'Edit';
-    addBtn.classList.toggle('hidden', !editing);
   }
 
   editBtn.addEventListener('click', () => {
@@ -219,12 +225,12 @@
     editing = !editing;
     render();
   });
-  addBtn.addEventListener('click', () => {
+  function addItem() {
     state.items.push({ name: '', done: false });
     save(); render();
     const inputs = list.querySelectorAll('input');
     inputs[inputs.length - 1].focus();
-  });
+  }
 
   render();
 
