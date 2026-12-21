@@ -140,6 +140,7 @@
         const to = rows.indexOf(over);
         if (to < from) li.after(...rows.slice(to, from));
         else li.before(...rows.slice(from + 1, to + 1));
+        place();
       }
       // Where the row sits in the layout, without its drag offset.
       const r = li.getBoundingClientRect();
@@ -166,6 +167,27 @@
     handle.addEventListener('pointerup', end);
     handle.addEventListener('pointercancel', end);
     handle.addEventListener('lostpointercapture', end);
+  }
+
+  // Put each row in its grid cell by DOM order: left column top to bottom,
+  // then the right column. Items sit the same in both modes; in edit mode the
+  // "+ Add item" cell goes after the last item in the right column.
+  function place() {
+    const cells = [...list.querySelectorAll('li:not(.addcell)')];
+    const rows = Math.max(1, Math.ceil(cells.length / 2));
+    cells.forEach((el, i) => {
+      el.style.gridColumn = i < rows ? 1 : 2;
+      el.style.gridRow = (i % rows) + 1;
+    });
+    const add = list.querySelector('li.addcell');
+    let total = rows;
+    if (add) {
+      const right = cells.length - rows;           // items in the right column
+      add.style.gridColumn = cells.length ? 2 : 1;
+      add.style.gridRow = (cells.length ? right : 0) + 1;
+      total = Math.max(rows, right + 1);
+    }
+    list.style.gridTemplateRows = 'repeat(' + total + ', minmax(0, 56px))';
   }
 
   function render() {
@@ -212,7 +234,7 @@
       add.addEventListener('click', addItem);
       list.appendChild(add);
     }
-    list.style.gridTemplateRows = 'repeat(' + Math.max(1, Math.ceil((state.items.length + (editing ? 1 : 0)) / 2)) + ', minmax(0, 56px))';
+    place();
     editBtn.textContent = editing ? 'Done' : 'Edit';
   }
 
